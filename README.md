@@ -20,7 +20,7 @@ A Prolog-based expert recommendation system for restaurants in Hyderabad, featur
 ## Installation
 Requires Python 3.9+ and SWI-Prolog.
 ```bash
-pip install pyswip flask
+pip install -r requirements.txt
 ```
 
 ## Running the Web Version
