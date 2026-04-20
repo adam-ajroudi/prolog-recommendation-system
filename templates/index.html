@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hyderabad Restaurant Expert — CS152 LBA</title>
+    <meta name="description" content="Expert system to recommend Hyderabad restaurants for Minerva University students living in Kondapur.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* ── Reset & Base ─────────────────────────────────── */
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg:        #0b0b11;
+            --surface:   #15151f;
+            --card:      #1c1c2b;
+            --card-hover:#252538;
+            --border:    #2a2a3d;
+            --text:      #e4e4ef;
+            --text-dim:  #8888a0;
+            --accent:    #f59e0b;
+            --accent-dim:#b4740a;
+            --green:     #22c55e;
+            --red:       #ef4444;
+            --blue:      #3b82f6;
+            --radius:    12px;
+            --shadow:    0 4px 24px rgba(0,0,0,.4);
+        }
+
+        html { font-size: 16px; }
+
+        body {
+            font-family: 'Inter', -apple-system, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 2rem 1rem;
+            line-height: 1.6;
+        }
+
+        /* ── Layout ───────────────────────────────────────── */
+        .app {
+            width: 100%;
+            max-width: 640px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+        header h1 {
+            font-size: 1.75rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, var(--accent), #fbbf24, #f97316);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        header p {
+            color: var(--text-dim);
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        /* ── Progress Bar ─────────────────────────────────── */
+        .progress-wrap {
+            margin-bottom: 2rem;
+        }
+        .progress-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+        .progress-track {
+            height: 6px;
+            background: var(--border);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), #fbbf24);
+            border-radius: 3px;
+            transition: width 0.5s cubic-bezier(.4,0,.2,1);
+        }
+
+        /* ── Question Card ────────────────────────────────── */
+        .question-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            animation: fadeUp 0.4s ease;
+        }
+        .question-card h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+        .question-card .subtitle {
+            font-size: 0.8125rem;
+            color: var(--text-dim);
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── Option Grid ──────────────────────────────────── */
+        .options {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 0.75rem;
+        }
+
+        .option-btn {
+            background: var(--card);
+            border: 2px solid var(--border);
+            border-radius: var(--radius);
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+        .option-btn:hover:not(.disabled) {
+            background: var(--card-hover);
+            border-color: var(--accent);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(245,158,11,.15);
+        }
+        .option-btn:active:not(.disabled) {
+            transform: translateY(0);
+        }
+        .option-btn.disabled {
+            opacity: 0.3;
+            cursor: not-allowed;
+            filter: grayscale(1);
+        }
+        .option-btn .icon {
+            font-size: 1.75rem;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        .option-btn .label {
+            display: block;
+        }
+        .option-btn.selected {
+            border-color: var(--accent);
+            background: rgba(245,158,11,.12);
+        }
+
+        /* ── Remaining Count ──────────────────────────────── */
+        .remaining {
+            text-align: center;
+            margin-top: 1.25rem;
+            font-size: 0.8125rem;
+            color: var(--text-dim);
+        }
+        .remaining strong {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        /* ── Results ──────────────────────────────────────── */
+        .results-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            animation: fadeUp 0.4s ease;
+        }
+        .results-header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+        }
+        .results-header .emoji {
+            font-size: 2.5rem;
+            display: block;
+            margin-bottom: 0.5rem;
+        }
+        .results-header h2 {
+            font-size: 1.25rem;
+            font-weight: 700;
+        }
+        .results-header p {
+            font-size: 0.8125rem;
+            color: var(--text-dim);
+            margin-top: 0.25rem;
+        }
+        .relaxed-note {
+            background: rgba(245,158,11,.08);
+            border: 1px solid rgba(245,158,11,.25);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+            font-size: 0.8125rem;
+            color: var(--accent);
+            margin-bottom: 1.25rem;
+            text-align: center;
+        }
+
+        .restaurant-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.125rem 1.25rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: border-color 0.2s;
+        }
+        .restaurant-item:hover {
+            border-color: var(--accent-dim);
+        }
+        .restaurant-item .rank {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            font-size: 0.75rem;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .restaurant-item .name {
+            font-weight: 600;
+            font-size: 0.9375rem;
+        }
+        .restaurant-item .rid {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        /* ── Answers Summary ──────────────────────────────── */
+        .summary {
+            margin-top: 1.5rem;
+            border-top: 1px solid var(--border);
+            padding-top: 1.25rem;
+        }
+        .summary h3 {
+            font-size: 0.8125rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 0.75rem;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.375rem 1.5rem;
+            font-size: 0.8125rem;
+        }
+        .summary-grid dt { color: var(--text-dim); }
+        .summary-grid dd { color: var(--text); font-weight: 500; }
+
+        /* ── Buttons ──────────────────────────────────────── */
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+        .btn {
+            font-family: inherit;
+            font-size: 0.8125rem;
+            font-weight: 600;
+            padding: 0.625rem 1.25rem;
+            border-radius: 8px;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .btn-primary {
+            background: var(--accent);
+            color: #000;
+        }
+        .btn-primary:hover { background: #fbbf24; transform: translateY(-1px); }
+        .btn-secondary {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--border);
+        }
+        .btn-secondary:hover { border-color: var(--text-dim); }
+
+        /* ── Test Case Bar ────────────────────────────────── */
+        .test-bar {
+            margin-top: 2rem;
+            text-align: center;
+        }
+        .test-bar p {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-bottom: 0.5rem;
+        }
+
+        /* ── Welcome Screen ───────────────────────────────── */
+        .welcome {
+            text-align: center;
+            animation: fadeUp 0.4s ease;
+        }
+        .welcome .hero-emoji { font-size: 4rem; margin-bottom: 1rem; }
+        .welcome h2 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+        }
+        .welcome p {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+            max-width: 440px;
+            margin: 0 auto 2rem;
+        }
+        .feature-list {
+            text-align: left;
+            max-width: 380px;
+            margin: 0 auto 2rem;
+        }
+        .feature-list li {
+            list-style: none;
+            padding: 0.5rem 0;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            border-bottom: 1px solid var(--border);
+        }
+        .feature-list li span { margin-right: 0.5rem; }
+
+        /* ── No-match ─────────────────────────────────────── */
+        .no-match {
+            text-align: center;
+            padding: 1.5rem;
+        }
+        .no-match .emoji { font-size: 2.5rem; margin-bottom: 1rem; }
+        .no-match p {
+            color: var(--text-dim);
+            font-size: 0.875rem;
+        }
+
+        /* ── Animations ───────────────────────────────────── */
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── Responsive ───────────────────────────────────── */
+        @media (max-width: 480px) {
+            .options { grid-template-columns: 1fr 1fr; }
+            .summary-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+        <header>
+            <h1>🍽️ Hyderabad Restaurant Expert</h1>
+            <p>CS152 LBA · Kondapur → find your next meal</p>
+        </header>
+
+        <div id="content">
+            <!-- Dynamic content rendered by JS -->
+        </div>
+    </div>
+
+    <script>
+    /* ================================================================
+       CS152 LBA — Restaurant Expert System  (Frontend JS)
+       All reasoning happens server-side via Flask → PySWIP → Prolog.
+       This script handles UI rendering and user interaction only.
+       ================================================================ */
+
+    const $content = document.getElementById('content');
+
+    // ── Render Helpers ──────────────────────────────────
+
+    function renderWelcome() {
+        $content.innerHTML = `
+            <div class="welcome">
+                <div class="hero-emoji">🏙️</div>
+                <h2>Welcome to Hyderabad</h2>
+                <p>Answer 9 quick questions and we'll recommend the best
+                   restaurants near At Home Apartments, Kondapur.</p>
+                <ul class="feature-list">
+                    <li><span>📋</span> 35 verified restaurants in the knowledge base</li>
+                    <li><span>🧠</span> Prolog-powered inference with relaxation fallback</li>
+                    <li><span>🎯</span> Dynamic filtering — only viable options are shown</li>
+                    <li><span>⚡</span> Extensions 1, 2 &amp; 3 implemented</li>
+                </ul>
+                <div class="actions">
+                    <button class="btn btn-primary" onclick="startSession()">
+                        Start Recommendation
+                    </button>
+                </div>
+                <div class="test-bar">
+                    <p>Or run a scripted test case:</p>
+                    <div class="actions" style="margin-top:0">
+                        <button class="btn btn-secondary" onclick="runTest(1)">
+                            Test 1 — Ram ki Bandi
+                        </button>
+                        <button class="btn btn-secondary" onclick="runTest(2)">
+                            Test 2 — Firdaus
+                        </button>
+                        <button class="btn btn-secondary" onclick="runTest(3)">
+                            Test 3 — Tatva (relaxed)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderQuestion(data) {
+        const pct = ((data.step) / data.total * 100).toFixed(0);
+        const viableCount = data.options.filter(o => o.viable).length;
+
+        let optionsHTML = data.options.map(opt => {
+            const cls = opt.viable ? '' : 'disabled';
+            const onclick = opt.viable
+                ? `onclick="submitAnswer('${data.attr}', '${opt.value}')"`
+                : '';
+            return `
+                <button class="option-btn ${cls}" ${onclick}>
+                    <span class="icon">${opt.icon}</span>
+                    <span class="label">${opt.label}</span>
+                </button>
+            `;
+        }).join('');
+
+        $content.innerHTML = `
+            <div class="progress-wrap">
+                <div class="progress-info">
+                    <span>Question ${data.step + 1} of ${data.total}</span>
+                    <span>${pct}%</span>
+                </div>
+                <div class="progress-track">
+                    <div class="progress-fill" style="width: ${pct}%"></div>
+                </div>
+            </div>
+            <div class="question-card">
+                <h2>${data.prompt}</h2>
+                <p class="subtitle">${data.subtitle}</p>
+                <div class="options">${optionsHTML}</div>
+                <p class="remaining">
+                    <strong>${data.remaining}</strong> restaurant${data.remaining===1?'':'s'} still viable
+                </p>
+            </div>
+            <div class="test-bar">
+                <div class="actions">
+                    <button class="btn btn-secondary" onclick="renderWelcome()" style="font-size:0.75rem">
+                        ← Start Over
+                    </button>
+                </div>
+            </div>
+        `;
+    }
+
+    function renderResults(data) {
+        let headerEmoji, headerText, headerSub;
+
+        if (data.match === 'exact') {
+            headerEmoji = '🎉';
+            headerText = `${data.count} exact match${data.count===1?'':'es'} found!`;
+            headerSub = 'Every one of your constraints was satisfied.';
+        } else if (data.match === 'relaxed') {
+            headerEmoji = '🔍';
+            headerText = `${data.count} result${data.count===1?'':'s'} after relaxing`;
+            headerSub = 'No exact match — the engine dropped the least important constraints.';
+        } else {
+            headerEmoji = '😔';
+            headerText = 'No restaurants match';
+            headerSub = 'Try broadening cuisine, budget, dietary preference, or meal type.';
+        }
+
+        let relaxedHTML = '';
+        if (data.relaxed && data.relaxed.length > 0) {
+            const tags = data.relaxed.map(r =>
+                `<strong>${r}</strong>`
+            ).join(', ');
+            relaxedHTML = `
+                <div class="relaxed-note">
+                    Relaxed: ${tags}
+                </div>
+            `;
+        }
+
+        let restaurantsHTML = '';
+        if (data.restaurants && data.restaurants.length > 0) {
+            restaurantsHTML = data.restaurants.map((r, i) => `
+                <div class="restaurant-item">
+                    <div class="rank">${i + 1}</div>
+                    <div>
+                        <div class="name">${r.name}</div>
+                        <div class="rid">id: ${r.id}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        let testBadge = '';
+        if (data.test_case) {
+            testBadge = `<div class="relaxed-note" style="background:rgba(59,130,246,.08);border-color:rgba(59,130,246,.25);color:var(--blue);margin-bottom:1.25rem;">
+                Scripted Test Case ${data.test_case}
+            </div>`;
+        }
+
+        // Build answers summary
+        let answersHTML = '';
+        if (data.answers && Object.keys(data.answers).length > 0) {
+            const items = Object.entries(data.answers).map(([k, v]) =>
+                `<dt>${k.replace(/_/g, ' ')}</dt><dd>${v}</dd>`
+            ).join('');
+            answersHTML = `
+                <div class="summary">
+                    <h3>Your Preferences</h3>
+                    <dl class="summary-grid">${items}</dl>
+                </div>
+            `;
+        }
+
+        $content.innerHTML = `
+            <div class="results-card">
+                ${testBadge}
+                <div class="results-header">
+                    <span class="emoji">${headerEmoji}</span>
+                    <h2>${headerText}</h2>
+                    <p>${headerSub}</p>
+                </div>
+                ${relaxedHTML}
+                ${restaurantsHTML}
+                ${data.match === 'none' ? `
+                    <div class="no-match">
+                        <p>No entry in the 35-restaurant knowledge base matches this
+                           combination of hard constraints. Hard constraints (cuisine,
+                           budget, dietary preference, meal) are never relaxed.</p>
+                    </div>
+                ` : ''}
+                ${answersHTML}
+            </div>
+            <div class="actions" style="margin-top:1.5rem">
+                <button class="btn btn-primary" onclick="startSession()">Try Again</button>
+                <button class="btn btn-secondary" onclick="renderWelcome()">Home</button>
+            </div>
+        `;
+    }
+
+    // ── API Calls ───────────────────────────────────────
+
+    async function startSession() {
+        const res = await fetch('/api/start', { method: 'POST' });
+        const data = await res.json();
+        renderQuestion(data);
+    }
+
+    async function submitAnswer(attr, value) {
+        const res = await fetch('/api/answer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ attr, value }),
+        });
+        const data = await res.json();
+        if (data.type === 'question') {
+            renderQuestion(data);
+        } else {
+            renderResults(data);
+        }
+    }
+
+    async function runTest(n) {
+        const res = await fetch(`/api/test/${n}`, { method: 'POST' });
+        const data = await res.json();
+        renderResults(data);
+    }
+
+    // ── Init ────────────────────────────────────────────
+    renderWelcome();
+    </script>
+</body>
+</html>
